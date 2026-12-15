@@ -18,7 +18,6 @@ import androidx.compose.material.icons.outlined.FilterListOff
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -44,7 +43,6 @@ import de.kruemelopment.org.memo_sql.ui.components.MemoCard
 import de.kruemelopment.org.memo_sql.ui.components.PasswordUnlockDialog
 import de.kruemelopment.org.memo_sql.ui.components.ShareHelper
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TrashScreen(
     allTrashMemos: List<Memo>,
@@ -70,6 +68,11 @@ fun TrashScreen(
     var showEmptyTrashDialog by rememberSaveable { mutableStateOf(false) }
     var memoToDeleteForever by remember { mutableStateOf<Memo?>(null) }
     var passwordPromptMemo by remember { mutableStateOf<Memo?>(null) }
+
+    val copyClipboardMsg = stringResource(R.string.copyclipboard)
+    val firstUnlockMsg = stringResource(R.string.firstunlock)
+    val memoUnlockedMsg = stringResource(R.string.memo_unlocked)
+    val memosUnlockedMsg = stringResource(R.string.memos_unlocked)
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
@@ -148,15 +151,10 @@ fun TrashScreen(
                             if (isLocked) {
                                 requestUnlock(
                                     context = context,
-                                    memo = memo,
                                     settings = settings,
                                     onUnlocked = { unlockAll ->
                                         onUnlockMemo(memo.id, unlockAll)
-                                        onShowMessage(
-                                            context.getString(
-                                                if (unlockAll) R.string.memos_unlocked else R.string.memo_unlocked
-                                            )
-                                        )
+                                        onShowMessage(if (unlockAll) memosUnlockedMsg else memoUnlockedMsg)
                                     },
                                     onFallbackToPassword = { passwordPromptMemo = memo }
                                 )
@@ -166,11 +164,11 @@ fun TrashScreen(
                         },
                         onCopy = {
                             ShareHelper.copyToClipboard(context, memo.content)
-                            onShowMessage(context.getString(R.string.copyclipboard))
+                            onShowMessage(copyClipboardMsg)
                         },
                         onRestore = { onRestoreMemo(memo) },
                         onDelete = { memoToDeleteForever = memo },
-                        onLockedWarning = { onShowMessage(context.getString(R.string.firstunlock)) }
+                        onLockedWarning = { onShowMessage(firstUnlockMsg) }
                     )
                 }
             }
@@ -192,15 +190,10 @@ fun TrashScreen(
                             if (isLocked) {
                                 requestUnlock(
                                     context = context,
-                                    memo = memo,
                                     settings = settings,
                                     onUnlocked = { unlockAll ->
                                         onUnlockMemo(memo.id, unlockAll)
-                                        onShowMessage(
-                                            context.getString(
-                                                if (unlockAll) R.string.memos_unlocked else R.string.memo_unlocked
-                                            )
-                                        )
+                                        onShowMessage(if (unlockAll) memosUnlockedMsg else memoUnlockedMsg)
                                     },
                                     onFallbackToPassword = { passwordPromptMemo = memo }
                                 )
@@ -210,11 +203,11 @@ fun TrashScreen(
                         },
                         onCopy = {
                             ShareHelper.copyToClipboard(context, memo.content)
-                            onShowMessage(context.getString(R.string.copyclipboard))
+                            onShowMessage(copyClipboardMsg)
                         },
                         onRestore = { onRestoreMemo(memo) },
                         onDelete = { memoToDeleteForever = memo },
-                        onLockedWarning = { onShowMessage(context.getString(R.string.firstunlock)) }
+                        onLockedWarning = { onShowMessage(firstUnlockMsg) }
                     )
                 }
             }

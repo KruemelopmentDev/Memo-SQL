@@ -35,10 +35,6 @@ class MemoRepository(context: Context) {
         memoDb.getAllMemos().also { _memos.value = it }
     }
 
-    suspend fun getMemoById(id: Long): Memo? = withContext(Dispatchers.IO) {
-        memoDb.getMemoById(id)
-    }
-
     suspend fun insertMemo(
         category: String,
         title: String,
@@ -107,14 +103,14 @@ class MemoRepository(context: Context) {
     suspend fun moveAllToTrash() {
         withContext(Dispatchers.IO) {
             val current = memoDb.getAllMemos()
-            for (memo in current) {
+            for ((_, title, category, content, dateString, isFavorite, password) in current) {
                 trashDb.insertTrashMemo(
-                    category = memo.category,
-                    title = memo.title,
-                    content = memo.content,
-                    dateString = memo.dateString,
-                    isFavorite = memo.isFavorite,
-                    password = memo.password
+                    category = category,
+                    title = title,
+                    content = content,
+                    dateString = dateString,
+                    isFavorite = isFavorite,
+                    password = password
                 )
             }
             memoDb.deleteAll()
@@ -203,14 +199,14 @@ class MemoRepository(context: Context) {
         if (entries.isEmpty()) return 0
         val count = withContext(Dispatchers.IO) {
             var imported = 0
-            for (entry in entries) {
+            for ((category, title, content, dateString, isFavorite, password) in entries) {
                 val id = memoDb.insertMemo(
-                    category = entry.category,
-                    title = entry.title,
-                    content = entry.content,
-                    dateString = entry.dateString,
-                    isFavorite = entry.isFavorite,
-                    password = entry.password
+                    category = category,
+                    title = title,
+                    content = content,
+                    dateString = dateString,
+                    isFavorite = isFavorite,
+                    password = password
                 )
                 if (id != -1L) imported++
             }

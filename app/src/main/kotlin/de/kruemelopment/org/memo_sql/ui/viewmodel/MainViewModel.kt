@@ -144,24 +144,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (unlockAll) {
             _unlockedMemoIds.value = allMemos.value.map { it.id }.toSet()
         } else {
-            _unlockedMemoIds.value = _unlockedMemoIds.value + id
+            _unlockedMemoIds.value += id
         }
     }
 
     fun lockMemo(id: Long) {
-        _unlockedMemoIds.value = _unlockedMemoIds.value - id
+        _unlockedMemoIds.value -= id
     }
 
     fun unlockTrashMemo(id: Long, unlockAll: Boolean = false) {
         if (unlockAll) {
             _unlockedTrashIds.value = allTrashMemos.value.map { it.id }.toSet()
         } else {
-            _unlockedTrashIds.value = _unlockedTrashIds.value + id
+            _unlockedTrashIds.value += id
         }
     }
 
     fun lockTrashMemo(id: Long) {
-        _unlockedTrashIds.value = _unlockedTrashIds.value - id
+        _unlockedTrashIds.value -= id
     }
 
     fun onAppBackgrounded() {
@@ -196,7 +196,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val ok = memoRepo.updateMemo(existingId, category, title, content, isFavorite, cleanPassword)
                 if (ok) {
                     if (cleanPassword != null) {
-                        _unlockedMemoIds.value = _unlockedMemoIds.value - existingId
+                        _unlockedMemoIds.value -= existingId
                     }
                     emitSnackbar(app.getString(R.string.changed_succesful))
                 } else {
@@ -215,7 +215,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteMemo(memo: Memo) {
         viewModelScope.launch {
             val trashId = memoRepo.moveToTrash(memo)
-            _unlockedMemoIds.value = _unlockedMemoIds.value - memo.id
+            _unlockedMemoIds.value -= memo.id
             _snackbarEvents.tryEmit(
                 SnackbarEvent(
                     message = app.getString(R.string.delete_succesful),
@@ -242,7 +242,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun restoreFromTrash(memo: Memo) {
         viewModelScope.launch {
             val ok = memoRepo.restoreFromTrash(memo)
-            _unlockedTrashIds.value = _unlockedTrashIds.value - memo.id
+            _unlockedTrashIds.value -= memo.id
             emitSnackbar(
                 app.getString(if (ok) R.string.restored_sucessful else R.string.restored_failed)
             )
@@ -252,7 +252,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteTrashForever(memo: Memo) {
         viewModelScope.launch {
             memoRepo.deleteFromTrashForever(memo.id)
-            _unlockedTrashIds.value = _unlockedTrashIds.value - memo.id
+            _unlockedTrashIds.value -= memo.id
             emitSnackbar(app.getString(R.string.delete_succesful))
         }
     }
@@ -295,7 +295,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setUseBiometrics(enabled: Boolean) = prefsRepo.setUseBiometrics(enabled)
     fun setUnlockAllWithBiometrics(enabled: Boolean) = prefsRepo.setUnlockAllWithBiometrics(enabled)
     fun setRelockOnBackground(enabled: Boolean) = prefsRepo.setRelockOnBackground(enabled)
-    fun acceptAgbs() = prefsRepo.setAgbsAccepted(true)
 
     // Backup & File import
     fun exportBackupToUri(uri: Uri) {

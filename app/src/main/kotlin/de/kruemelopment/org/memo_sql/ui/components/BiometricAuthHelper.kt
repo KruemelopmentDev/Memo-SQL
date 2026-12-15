@@ -52,10 +52,6 @@ object BiometricAuthHelper {
                     }
                 }
 
-                override fun onAuthenticationFailed() {
-                    // System biometric dialog already shows retry feedback; do NOT open overlapping dialog
-                    super.onAuthenticationFailed()
-                }
             }
         )
 

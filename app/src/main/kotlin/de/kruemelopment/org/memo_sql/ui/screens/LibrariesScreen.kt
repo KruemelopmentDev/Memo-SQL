@@ -1,7 +1,6 @@
 package de.kruemelopment.org.memo_sql.ui.screens
 
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,7 +9,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -22,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import de.kruemelopment.org.memo_sql.R
+import androidx.core.net.toUri
 
 private data class OpenSourceLibrary(
     val name: String,
@@ -97,7 +96,6 @@ private val openSourceLibraries = listOf(
     )
 ).sortedBy { it.name.lowercase() }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibrariesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -118,7 +116,6 @@ fun LibrariesScreen(onBack: () -> Unit) {
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             items(openSourceLibraries, key = { it.name }) { lib ->
                 ListItem(
-                    headlineContent = { Text(lib.name) },
                     supportingContent = { Text("${lib.author} · ${lib.license} · v${lib.version}") },
                     trailingContent = {
                         Icon(
@@ -128,10 +125,12 @@ fun LibrariesScreen(onBack: () -> Unit) {
                     },
                     modifier = Modifier.clickable {
                         runCatching {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(lib.url)))
+                            context.startActivity(Intent(Intent.ACTION_VIEW, lib.url.toUri()))
                         }
                     }
-                )
+                ) {
+                    Text(lib.name)
+                }
                 HorizontalDivider()
             }
         }

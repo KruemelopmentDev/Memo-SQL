@@ -117,9 +117,6 @@ class WidgeteinzelnesMemoConfigureActivity : FragmentActivity() {
                         LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
                             items(memos, key = { it.id }) { memo ->
                                 ListItem(
-                                    headlineContent = {
-                                        Text(memo.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    },
                                     supportingContent = {
                                         Text("${memo.category} · ${memo.dateOnly}", maxLines = 1)
                                     },
@@ -133,7 +130,9 @@ class WidgeteinzelnesMemoConfigureActivity : FragmentActivity() {
                                         { Icon(Icons.Outlined.Lock, contentDescription = null) }
                                     } else null,
                                     modifier = Modifier.clickable { selectedMemoId = memo.id }
-                                )
+                                ) {
+                                    Text(memo.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
                                 HorizontalDivider()
                             }
                         }

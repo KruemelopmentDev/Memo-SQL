@@ -3,7 +3,6 @@ package de.kruemelopment.org.memo_sql.ui.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,12 +13,14 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Visibility
@@ -36,11 +37,14 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -49,8 +53,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import de.kruemelopment.org.memo_sql.R
 import de.kruemelopment.org.memo_sql.data.model.Memo
@@ -64,10 +66,23 @@ fun PasswordUnlockDialog(
     onSuccess: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var input by rememberSaveable { mutableStateOf("") }
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        confirmValueChange = { it != SheetValue.PartiallyExpanded }
+    )
+    val passwordState = rememberTextFieldState()
     var showError by rememberSaveable { mutableStateOf(false) }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(passwordState.text) {
+        val current = passwordState.text.toString()
+        if (current.isNotEmpty()) {
+            showError = false
+            if (current == expectedPassword) {
+                onSuccess()
+            }
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -86,22 +101,18 @@ fun PasswordUnlockDialog(
                 style = MaterialTheme.typography.titleLarge
             )
 
-            OutlinedTextField(
-                value = input,
-                onValueChange = { value ->
-                    input = value
-                    showError = false
-                    if (value == expectedPassword) {
-                        onSuccess()
-                    }
-                },
+            OutlinedSecureTextField(
+                state = passwordState,
                 label = { Text(stringResource(R.string.password)) },
-                singleLine = true,
                 isError = showError,
                 supportingText = if (showError) {
                     { Text(stringResource(R.string.wrongpassword)) }
                 } else null,
-                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                textObfuscationMode = if (passwordVisible) {
+                    TextObfuscationMode.Visible
+                } else {
+                    TextObfuscationMode.Hidden
+                },
                 trailingIcon = {
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         Icon(
@@ -111,11 +122,13 @@ fun PasswordUnlockDialog(
                     }
                 },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(
-                    onDone = {
-                        if (input == expectedPassword) onSuccess() else showError = true
+                onKeyboardAction = {
+                    if (passwordState.text.toString() == expectedPassword) {
+                        onSuccess()
+                    } else {
+                        showError = true
                     }
-                ),
+                },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -127,7 +140,11 @@ fun PasswordUnlockDialog(
                     Text(stringResource(R.string.cancel))
                 }
                 Button(onClick = {
-                    if (input == expectedPassword) onSuccess() else showError = true
+                    if (passwordState.text.toString() == expectedPassword) {
+                        onSuccess()
+                    } else {
+                        showError = true
+                    }
                 }) {
                     Text(stringResource(R.string.unlock))
                 }
@@ -136,23 +153,25 @@ fun PasswordUnlockDialog(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MemoEditorSheet(
     existingMemo: Memo?,
-    initialContent: String? = null,
     existingCategories: List<String>,
     onSave: (category: String, title: String, content: String, isFavorite: Boolean, password: String?) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    initialContent: String? = null
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        confirmValueChange = { it != SheetValue.PartiallyExpanded }
+    )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
     ) {
         MemoEditorForm(
             existingMemo = existingMemo,
-            initialContent = initialContent,
             existingCategories = existingCategories,
             onSave = onSave,
             onCancel = onDismiss,
@@ -160,20 +179,20 @@ fun MemoEditorSheet(
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp)
-                .imePadding()
+                .imePadding(),
+            initialContent = initialContent
         )
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MemoEditorForm(
     existingMemo: Memo?,
-    initialContent: String? = null,
     existingCategories: List<String>,
     onSave: (category: String, title: String, content: String, isFavorite: Boolean, password: String?) -> Unit,
     onCancel: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    initialContent: String? = null
 ) {
     var category by rememberSaveable(existingMemo?.id) {
         mutableStateOf(existingMemo?.category.orEmpty())
@@ -190,9 +209,7 @@ fun MemoEditorForm(
     var passwordEnabled by rememberSaveable(existingMemo?.id) {
         mutableStateOf(!existingMemo?.password.isNullOrEmpty())
     }
-    var password by rememberSaveable(existingMemo?.id) {
-        mutableStateOf(existingMemo?.password.orEmpty())
-    }
+    val passwordState = rememberTextFieldState(initialText = existingMemo?.password.orEmpty())
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
 
     Column(
@@ -215,7 +232,7 @@ fun MemoEditorForm(
                 )
                 IconButton(onClick = {
                     passwordEnabled = !passwordEnabled
-                    if (!passwordEnabled) password = ""
+                    if (!passwordEnabled) passwordState.clearText()
                 }) {
                     Icon(
                         imageVector = if (passwordEnabled) Icons.Outlined.Lock else Icons.Outlined.LockOpen,
@@ -260,12 +277,14 @@ fun MemoEditorForm(
         }
 
         if (passwordEnabled) {
-            OutlinedTextField(
-                value = password,
-                onValueChange = { password = it },
+            OutlinedSecureTextField(
+                state = passwordState,
                 label = { Text(stringResource(R.string.password)) },
-                singleLine = true,
-                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                textObfuscationMode = if (passwordVisible) {
+                    TextObfuscationMode.Visible
+                } else {
+                    TextObfuscationMode.Hidden
+                },
                 trailingIcon = {
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         Icon(
@@ -296,12 +315,13 @@ fun MemoEditorForm(
             }
             Button(
                 onClick = {
+                    val passwordText = passwordState.text.toString()
                     onSave(
                         category,
                         title,
                         content,
                         isFavorite,
-                        if (passwordEnabled) password.takeIf { it.isNotEmpty() } else null
+                        if (passwordEnabled) passwordText.takeIf { it.isNotEmpty() } else null
                     )
                 }
             ) {
@@ -311,7 +331,7 @@ fun MemoEditorForm(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FilterBottomSheet(
     memos: List<Memo>,
@@ -321,7 +341,10 @@ fun FilterBottomSheet(
     onReset: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        confirmValueChange = { it != SheetValue.PartiallyExpanded }
+    )
     val categories = memos.map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
     val dates = memos.map { it.dateOnly }.filter { it.isNotBlank() }.distinct()
     val hasFavorites = showFavoritesOption && memos.any { it.isFavorite }
@@ -476,7 +499,10 @@ fun ShareMemoDialog(
     onShareAsFile: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        confirmValueChange = { it != SheetValue.PartiallyExpanded }
+    )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
@@ -499,7 +525,6 @@ fun ShareMemoDialog(
             )
             Spacer(modifier = Modifier.height(8.dp))
             ListItem(
-                headlineContent = { Text(stringResource(R.string.astext)) },
                 leadingContent = {
                     Icon(Icons.Outlined.Description, contentDescription = null)
                 },
@@ -507,17 +532,20 @@ fun ShareMemoDialog(
                     onDismiss()
                     onShareAsText()
                 }
-            )
+            ) {
+                Text(stringResource(R.string.astext))
+            }
             ListItem(
-                headlineContent = { Text(stringResource(R.string.asfile)) },
                 leadingContent = {
-                    Icon(Icons.Outlined.InsertDriveFile, contentDescription = null)
+                    Icon(Icons.AutoMirrored.Outlined.InsertDriveFile, contentDescription = null)
                 },
                 modifier = Modifier.clickable {
                     onDismiss()
                     onShareAsFile()
                 }
-            )
+            ) {
+                Text(stringResource(R.string.asfile))
+            }
         }
     }
 }
@@ -527,13 +555,16 @@ fun ShareMemoDialog(
 fun ConfirmActionDialog(
     title: String,
     message: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
     confirmText: String = stringResource(R.string.yes),
     dismissText: String = stringResource(R.string.no),
-    isDestructive: Boolean = true,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+    isDestructive: Boolean = true
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        confirmValueChange = { it != SheetValue.PartiallyExpanded }
+    )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
@@ -590,7 +621,10 @@ fun ReceivedMemoDialog(
     onSave: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        confirmValueChange = { it != SheetValue.PartiallyExpanded }
+    )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState

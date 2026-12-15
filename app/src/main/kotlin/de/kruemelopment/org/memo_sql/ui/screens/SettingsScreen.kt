@@ -34,10 +34,11 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,8 +59,8 @@ import de.kruemelopment.org.memo_sql.data.model.ThemeMode
 import de.kruemelopment.org.memo_sql.domain.MemoDateFormatter
 import de.kruemelopment.org.memo_sql.ui.components.BiometricAuthHelper
 import de.kruemelopment.org.memo_sql.ui.components.ConfirmActionDialog
+import androidx.core.net.toUri
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
@@ -225,14 +226,14 @@ fun SettingsScreen(
                 icon = Icons.Outlined.Description,
                 title = stringResource(R.string.nutzungsbed),
                 subtitle = null,
-                onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(termsUrl))) }
+                onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, termsUrl.toUri())) }
             )
 
             SettingsClickableRow(
                 icon = Icons.Outlined.PrivacyTip,
                 title = stringResource(R.string.datenschutze),
                 subtitle = null,
-                onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(privacyUrl))) }
+                onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, privacyUrl.toUri())) }
             )
 
             SettingsClickableRow(
@@ -241,7 +242,7 @@ fun SettingsScreen(
                 subtitle = "kruemelopment.dev@gmail.com",
                 onClick = {
                     val intent = Intent(Intent.ACTION_SENDTO).apply {
-                        data = Uri.parse("mailto:kruemelopment.dev@gmail.com")
+                        data = "mailto:kruemelopment.dev@gmail.com".toUri()
                         putExtra(Intent.EXTRA_SUBJECT, appName)
                     }
                     runCatching { context.startActivity(intent) }
@@ -260,7 +261,7 @@ fun SettingsScreen(
     if (showAppSortDialog) {
         SingleChoiceDialog(
             title = stringResource(R.string.sorting),
-            options = SortOrder.entries.mapIndexed { i, _ -> sortLabels.getOrElse(i) { "" } },
+            options = List(SortOrder.entries.size) { i -> sortLabels.getOrElse(i) { "" } },
             selectedIndex = settings.appSortOrder.ordinal,
             onSelect = { idx ->
                 onAppSortOrderChange(SortOrder.entries[idx])
@@ -273,7 +274,7 @@ fun SettingsScreen(
     if (showWidgetSortDialog) {
         SingleChoiceDialog(
             title = stringResource(R.string.widgetsorting),
-            options = SortOrder.entries.mapIndexed { i, _ -> sortLabels.getOrElse(i) { "" } },
+            options = List(SortOrder.entries.size) { i -> sortLabels.getOrElse(i) { "" } },
             selectedIndex = settings.widgetSortOrder.ordinal,
             onSelect = { idx ->
                 onWidgetSortOrderChange(SortOrder.entries[idx])
@@ -330,12 +331,6 @@ private fun SettingsClickableRow(
     onClick: () -> Unit
 ) {
     ListItem(
-        headlineContent = {
-            Text(
-                text = title,
-                color = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-            )
-        },
         supportingContent = subtitle?.let { { Text(it) } },
         leadingContent = icon?.let {
             {
@@ -347,7 +342,12 @@ private fun SettingsClickableRow(
             }
         },
         modifier = Modifier.clickable(onClick = onClick)
-    )
+    ) {
+        Text(
+            text = title,
+            color = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+        )
+    }
 }
 
 @Composable
@@ -360,7 +360,6 @@ private fun SettingsSwitchRow(
     onCheckedChange: (Boolean) -> Unit
 ) {
     ListItem(
-        headlineContent = { Text(title) },
         supportingContent = subtitle?.let { { Text(it) } },
         leadingContent = icon?.let {
             {
@@ -379,7 +378,9 @@ private fun SettingsSwitchRow(
             )
         },
         modifier = if (enabled) Modifier.clickable { onCheckedChange(!checked) } else Modifier
-    )
+    ) {
+        Text(title)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -391,7 +392,10 @@ private fun SingleChoiceDialog(
     onSelect: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        confirmValueChange = { it != SheetValue.PartiallyExpanded }
+    )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState

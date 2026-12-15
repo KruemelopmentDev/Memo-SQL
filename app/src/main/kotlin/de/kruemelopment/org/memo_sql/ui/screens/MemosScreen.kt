@@ -31,7 +31,6 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -66,7 +65,6 @@ import de.kruemelopment.org.memo_sql.ui.components.PasswordUnlockDialog
 import de.kruemelopment.org.memo_sql.ui.components.ShareHelper
 import de.kruemelopment.org.memo_sql.ui.components.ShareMemoDialog
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MemosScreen(
     allMemos: List<Memo>,
@@ -99,6 +97,11 @@ fun MemosScreen(
     var passwordPromptMemo by remember { mutableStateOf<Memo?>(null) }
 
     val sortLabels = stringArrayResource(R.array.listentries)
+    val copyClipboardMsg = stringResource(R.string.copyclipboard)
+    val firstUnlockMsg = stringResource(R.string.firstunlock)
+    val smtWentWrongMsg = stringResource(R.string.smtwentwrong)
+    val memoUnlockedMsg = stringResource(R.string.memo_unlocked)
+    val memosUnlockedMsg = stringResource(R.string.memos_unlocked)
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
@@ -212,15 +215,10 @@ fun MemosScreen(
                         if (isLocked) {
                             requestUnlock(
                                 context = context,
-                                memo = memo,
                                 settings = settings,
                                 onUnlocked = { unlockAll ->
                                     onUnlockMemo(memo.id, unlockAll)
-                                    onShowMessage(
-                                        context.getString(
-                                            if (unlockAll) R.string.memos_unlocked else R.string.memo_unlocked
-                                        )
-                                    )
+                                    onShowMessage(if (unlockAll) memosUnlockedMsg else memoUnlockedMsg)
                                 },
                                 onFallbackToPassword = { passwordPromptMemo = memo }
                             )
@@ -233,10 +231,10 @@ fun MemosScreen(
                     onShare = { memoToShare = memo },
                     onCopy = {
                         ShareHelper.copyToClipboard(context, memo.content)
-                        onShowMessage(context.getString(R.string.copyclipboard))
+                        onShowMessage(copyClipboardMsg)
                     },
                     onDelete = { memoToDelete = memo },
-                    onLockedWarning = { onShowMessage(context.getString(R.string.firstunlock)) }
+                    onLockedWarning = { onShowMessage(firstUnlockMsg) }
                 )
             }
 
@@ -340,7 +338,7 @@ fun MemosScreen(
             onShareAsText = { ShareHelper.shareAsText(context, memo) },
             onShareAsFile = {
                 val ok = ShareHelper.shareAsFile(context, memo)
-                if (!ok) onShowMessage(context.getString(R.string.smtwentwrong))
+                if (!ok) onShowMessage(smtWentWrongMsg)
             },
             onDismiss = { memoToShare = null }
         )
@@ -415,7 +413,6 @@ fun EmptyStateView(message: String) {
 
 internal fun requestUnlock(
     context: android.content.Context,
-    memo: Memo,
     settings: AppSettings,
     onUnlocked: (unlockAll: Boolean) -> Unit,
     onFallbackToPassword: () -> Unit

@@ -141,7 +141,6 @@
             android:name=".Shortcut_newmemo"
             android:autoRemoveFromRecents="true"
             android:exported="true"
-            android:label="@string/app_name"
             android:launchMode="singleTask"
             android:theme="@style/AppDialog" />
 

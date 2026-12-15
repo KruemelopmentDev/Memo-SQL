@@ -8,6 +8,7 @@ import de.kruemelopment.org.memo_sql.data.model.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import androidx.core.content.edit
 
 class PreferencesRepository(context: Context) {
     private val appContext = context.applicationContext
@@ -56,50 +57,50 @@ class PreferencesRepository(context: Context) {
     }
 
     fun setAppSortOrder(order: SortOrder) {
-        defaultPrefs.edit().putString(KEY_APP_ORDER, order.prefValue).apply()
+        defaultPrefs.edit { putString(KEY_APP_ORDER, order.prefValue) }
         refresh()
     }
 
     fun setWidgetSortOrder(order: SortOrder) {
-        defaultPrefs.edit().putString(KEY_WIDGET_ORDER, order.prefValue).apply()
+        defaultPrefs.edit { putString(KEY_WIDGET_ORDER, order.prefValue) }
         refresh()
     }
 
     fun setShowFab(show: Boolean) {
-        defaultPrefs.edit().putBoolean(KEY_FAB_SHOW, show).apply()
+        defaultPrefs.edit { putBoolean(KEY_FAB_SHOW, show) }
         refresh()
     }
 
     fun setThemeMode(mode: ThemeMode) {
-        defaultPrefs.edit().putString(KEY_THEME_MODE, mode.prefValue).apply()
+        defaultPrefs.edit { putString(KEY_THEME_MODE, mode.prefValue) }
         refresh()
     }
 
     fun setDynamicColor(enabled: Boolean) {
-        defaultPrefs.edit().putBoolean(KEY_DYNAMIC_COLOR, enabled).apply()
+        defaultPrefs.edit { putBoolean(KEY_DYNAMIC_COLOR, enabled) }
         refresh()
     }
 
     fun setUseBiometrics(enabled: Boolean) {
-        defaultPrefs.edit().apply {
+        defaultPrefs.edit {
             putBoolean(KEY_BIOMETRICS, enabled)
             if (!enabled) putBoolean(KEY_UNLOCK_ALL, false)
-        }.apply()
+        }
         refresh()
     }
 
     fun setUnlockAllWithBiometrics(enabled: Boolean) {
-        defaultPrefs.edit().putBoolean(KEY_UNLOCK_ALL, enabled).apply()
+        defaultPrefs.edit { putBoolean(KEY_UNLOCK_ALL, enabled) }
         refresh()
     }
 
     fun setRelockOnBackground(enabled: Boolean) {
-        defaultPrefs.edit().putBoolean(KEY_RELOCK_ON_BACKGROUND, enabled).apply()
+        defaultPrefs.edit { putBoolean(KEY_RELOCK_ON_BACKGROUND, enabled) }
         refresh()
     }
 
     fun setAgbsAccepted(accepted: Boolean) {
-        startPrefs.edit().putBoolean(KEY_AGBS, accepted).apply()
+        startPrefs.edit { putBoolean(KEY_AGBS, accepted) }
         refresh()
     }
 
@@ -109,12 +110,12 @@ class PreferencesRepository(context: Context) {
     }
 
     fun setSingleWidgetMemoId(appWidgetId: Int, memoId: Long) {
-        singleWidgetPrefs.edit().putString("single$appWidgetId", memoId.toString()).commit()
+        singleWidgetPrefs.edit(commit = true) { putString("single$appWidgetId", memoId.toString()) }
         _widgetConfigVersion.value++
     }
 
     fun clearSingleWidget(appWidgetId: Int) {
-        singleWidgetPrefs.edit().remove("single$appWidgetId").apply()
+        singleWidgetPrefs.edit { remove("single$appWidgetId") }
         _widgetConfigVersion.value++
     }
 
@@ -123,12 +124,12 @@ class PreferencesRepository(context: Context) {
     }
 
     fun setListWidgetFilterRaw(appWidgetId: Int, rawTokens: String) {
-        listWidgetPrefs.edit().putString("single$appWidgetId", rawTokens).commit()
+        listWidgetPrefs.edit(commit = true) { putString("single$appWidgetId", rawTokens) }
         _widgetConfigVersion.value++
     }
 
     fun clearListWidget(appWidgetId: Int) {
-        listWidgetPrefs.edit().remove("single$appWidgetId").apply()
+        listWidgetPrefs.edit { remove("single$appWidgetId") }
         _widgetConfigVersion.value++
     }
 

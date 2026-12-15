@@ -6,7 +6,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -61,7 +60,6 @@ import de.kruemelopment.org.memo_sql.R
 import de.kruemelopment.org.memo_sql.data.model.Memo
 import de.kruemelopment.org.memo_sql.domain.PasswordMasker
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MemoCard(
     memo: Memo,
