@@ -1,380 +1,198 @@
 package de.kruemelopment.org.memo_sql
 
-import android.app.Dialog
 import android.appwidget.AppWidgetManager
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
-import android.view.KeyEvent
-import android.view.View
-import android.view.inputmethod.EditorInfo
-import android.widget.Button
-import android.widget.EditText
-import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.biometric.BiometricPrompt
-import androidx.biometric.BiometricPrompt.PromptInfo
-import androidx.preference.PreferenceManager
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import es.dmoral.toasty.Toasty
-import java.util.concurrent.Executors
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
+import de.kruemelopment.org.memo_sql.data.model.Memo
+import de.kruemelopment.org.memo_sql.domain.MemoSorter
+import de.kruemelopment.org.memo_sql.ui.components.BiometricAuthHelper
+import de.kruemelopment.org.memo_sql.ui.components.PasswordUnlockDialog
+import de.kruemelopment.org.memo_sql.ui.theme.MemoSqlTheme
+import de.kruemelopment.org.memo_sql.widget.WidgetUpdater
+import kotlinx.coroutines.launch
 
-/**
- * The configuration screen for the [WidgeteinzelnesMemo] AppWidget.
- */
-class WidgeteinzelnesMemoConfigureActivity : AppCompatActivity() {
-    private var myBiometricPrompt: BiometricPrompt? = null
-    private var promptInfo: PromptInfo? = null
-    var passwort: String? = null
-    public override fun onCreate(savedInstanceState: Bundle?) {
+class WidgeteinzelnesMemoConfigureActivity : FragmentActivity() {
+    private var appWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
+
+    override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            val lol = PreferenceManager.getDefaultSharedPreferences(this)
-            val nacht = lol.getBoolean("nightmode", false)
-            if (nacht) AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES) else AppCompatDelegate.setDefaultNightMode(
-                AppCompatDelegate.MODE_NIGHT_NO
-            )
-        }
-        val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this)
-        val a = sharedPreferences.getBoolean("fingerprint", false)
-        if (a) {
-            fingerprintinit()
-        }
-        val intent = intent
-        val extras = intent.extras
-        if (extras != null) {
-            mAppWidgetId = extras.getInt(
-                AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID
-            )
-        }
-        if (mAppWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+        setResult(RESULT_CANCELED)
+
+        appWidgetId = intent?.extras?.getInt(
+            AppWidgetManager.EXTRA_APPWIDGET_ID,
+            AppWidgetManager.INVALID_APPWIDGET_ID
+        ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
+
+        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
             finish()
             return
         }
-        setResult(RESULT_CANCELED)
-        setContentView(R.layout.widgeteinzelnes_memo_configure)
-        val listView = findViewById<RecyclerView>(R.id.widgeteinzeln)
-        val btn = findViewById<Button>(R.id.add_button)
-        val rowItems: MutableList<Liste> = ArrayList()
-        val myDB = DataBaseHelper(this)
-        val res = myDB.allDatesDESC
-        if (res.count > 0) {
-            while (res.moveToNext()) {
-                val item = Liste(
-                    res.getString(0),
-                    res.getString(1),
-                    res.getString(2),
-                    res.getString(3),
-                    res.getString(4),
-                    "false",
-                    res.getString(6),
-                    true
+
+        val app = application as MemoApplication
+
+        setContent {
+            val settings by app.preferencesRepository.settings.collectAsState()
+            var memos by remember { mutableStateOf<List<Memo>>(emptyList()) }
+            var selectedMemoId by rememberSaveable {
+                mutableStateOf(app.preferencesRepository.getSingleWidgetMemoId(appWidgetId))
+            }
+            var passwordMemo by remember { mutableStateOf<Memo?>(null) }
+
+            LaunchedEffect(Unit) {
+                val loaded = MemoSorter.sort(
+                    app.memoRepository.getAllMemosDirect(),
+                    settings.appSortOrder
                 )
-                rowItems.add(item)
-            }
-        } else {
-            finish()
-            Toasty.info(this, getString(R.string.nomemossafed), Toast.LENGTH_SHORT).show()
-        }
-        val adapter = WidgetAdapter(this, rowItems, mAppWidgetId)
-        listView!!.setHasFixedSize(false)
-        val linearLayoutManager = LinearLayoutManager(this)
-        linearLayoutManager.recycleChildrenOnDetach = true
-        listView.layoutManager = linearLayoutManager
-        listView.adapter = adapter
-        btn.setOnClickListener {
-            val sp7 = applicationContext.getSharedPreferences("Widget", 0)
-            val was = sp7.getString("single$mAppWidgetId", "")
-            if (was != "") {
-                val db = DataBaseHelper(applicationContext)
-                val res1 = db.getData(was)
-                db.close()
-                passwort = res1.getString(6)
-                if (passwort != null) {
-                    if (a) {
-                        authenticate()
-                    } else {
-                        setContentView(R.layout.insertpasswort)
-                        val falsch = findViewById<TextView>(R.id.textView12)
-                        falsch.visibility = View.GONE
-                        val pass = findViewById<EditText>(R.id.editText5)
-                        pass.addTextChangedListener(object : TextWatcher {
-                            override fun beforeTextChanged(
-                                s: CharSequence,
-                                start: Int,
-                                count: Int,
-                                after: Int
-                            ) {
-                            }
-
-                            override fun onTextChanged(
-                                s: CharSequence,
-                                start: Int,
-                                before: Int,
-                                count: Int
-                            ) {
-                                falsch.visibility = View.GONE
-                                if (passwort == pass.text.toString()) {
-                                    val appWidgetManager =
-                                        AppWidgetManager.getInstance(this@WidgeteinzelnesMemoConfigureActivity)
-                                    WidgeteinzelnesMemo.updateAppWidget(
-                                        this@WidgeteinzelnesMemoConfigureActivity,
-                                        appWidgetManager,
-                                        mAppWidgetId
-                                    )
-                                    val resultValue = Intent()
-                                    resultValue.putExtra(
-                                        AppWidgetManager.EXTRA_APPWIDGET_ID,
-                                        mAppWidgetId
-                                    )
-                                    setResult(RESULT_OK, resultValue)
-                                    finish()
-                                }
-                            }
-
-                            override fun afterTextChanged(s: Editable) {}
-                        })
-                        pass.setOnEditorActionListener { _: TextView?, actionId: Int, _: KeyEvent? ->
-                            if (actionId == EditorInfo.IME_ACTION_DONE) {
-                                if (passwort == pass.text.toString()) {
-                                    val appWidgetManager =
-                                        AppWidgetManager.getInstance(this@WidgeteinzelnesMemoConfigureActivity)
-                                    WidgeteinzelnesMemo.updateAppWidget(
-                                        this@WidgeteinzelnesMemoConfigureActivity,
-                                        appWidgetManager,
-                                        mAppWidgetId
-                                    )
-                                    val resultValue = Intent()
-                                    resultValue.putExtra(
-                                        AppWidgetManager.EXTRA_APPWIDGET_ID,
-                                        mAppWidgetId
-                                    )
-                                    setResult(RESULT_OK, resultValue)
-                                    finish()
-                                } else {
-                                    falsch.visibility = View.VISIBLE
-                                }
-                                return@setOnEditorActionListener true
-                            }
-                            false
-                        }
-                    }
+                if (loaded.isEmpty()) {
+                    Toast.makeText(
+                        this@WidgeteinzelnesMemoConfigureActivity,
+                        getString(R.string.nomemossafed),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    finish()
                 } else {
-                    val appWidgetManager =
-                        AppWidgetManager.getInstance(this@WidgeteinzelnesMemoConfigureActivity)
-                    WidgeteinzelnesMemo.updateAppWidget(
-                        this@WidgeteinzelnesMemoConfigureActivity,
-                        appWidgetManager,
-                        mAppWidgetId
-                    )
-                    val resultValue = Intent()
-                    resultValue.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, mAppWidgetId)
-                    setResult(RESULT_OK, resultValue)
-                    finish()
+                    memos = loaded
+                    if (selectedMemoId == null) {
+                        selectedMemoId = loaded.first().id
+                    }
                 }
-            } else {
-                finish()
-                Toasty.warning(
-                    this@WidgeteinzelnesMemoConfigureActivity,
-                    getString(R.string.nomemoselected),
-                    Toast.LENGTH_SHORT
-                ).show()
+            }
+
+            MemoSqlTheme(
+                themeMode = settings.themeMode,
+                dynamicColor = settings.dynamicColor
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 6.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(20.dp)) {
+                        Text(
+                            text = stringResource(R.string.selectmemo),
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+                            items(memos, key = { it.id }) { memo ->
+                                ListItem(
+                                    headlineContent = {
+                                        Text(memo.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    },
+                                    supportingContent = {
+                                        Text("${memo.category} · ${memo.dateOnly}", maxLines = 1)
+                                    },
+                                    leadingContent = {
+                                        RadioButton(
+                                            selected = selectedMemoId == memo.id,
+                                            onClick = { selectedMemoId = memo.id }
+                                        )
+                                    },
+                                    trailingContent = if (memo.isPasswordProtected) {
+                                        { Icon(Icons.Outlined.Lock, contentDescription = null) }
+                                    } else null,
+                                    modifier = Modifier.clickable { selectedMemoId = memo.id }
+                                )
+                                HorizontalDivider()
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)
+                        ) {
+                            OutlinedButton(onClick = { finish() }) {
+                                Text(stringResource(R.string.cancel))
+                            }
+                            Button(
+                                enabled = selectedMemoId != null,
+                                onClick = {
+                                    val chosen = memos.firstOrNull { it.id == selectedMemoId } ?: return@Button
+                                    if (chosen.isPasswordProtected) {
+                                        if (settings.useBiometrics && BiometricAuthHelper.isAvailable(this@WidgeteinzelnesMemoConfigureActivity)) {
+                                            BiometricAuthHelper.authenticate(
+                                                activity = this@WidgeteinzelnesMemoConfigureActivity,
+                                                onSuccess = { finalizeSelection(chosen.id) },
+                                                onFallbackToPassword = { passwordMemo = chosen }
+                                            )
+                                        } else {
+                                            passwordMemo = chosen
+                                        }
+                                    } else {
+                                        finalizeSelection(chosen.id)
+                                    }
+                                }
+                            ) {
+                                Text(stringResource(R.string.select))
+                            }
+                        }
+                    }
+                }
+
+                passwordMemo?.let { memo ->
+                    PasswordUnlockDialog(
+                        expectedPassword = memo.password.orEmpty(),
+                        onSuccess = {
+                            passwordMemo = null
+                            finalizeSelection(memo.id)
+                        },
+                        onDismiss = { passwordMemo = null }
+                    )
+                }
             }
         }
     }
 
-    private fun fingerprintinit() {
-        promptInfo = PromptInfo.Builder()
-            .setTitle("Memo")
-            .setDescription("Nutz' deinen Fingerabdruck um deine Memos entsperren")
-            .setConfirmationRequired(true)
-            .setNegativeButtonText("Passwort verwenden")
-            .build()
-        myBiometricPrompt = BiometricPrompt(
-            this,
-            Executors.newSingleThreadExecutor(),
-            object : BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                    super.onAuthenticationError(errorCode, errString)
-                    runOnUiThread {
-                        val dialog =
-                            Dialog(this@WidgeteinzelnesMemoConfigureActivity, R.style.AppDialog)
-                        dialog.setContentView(R.layout.insertpasswort)
-                        val falsch = dialog.findViewById<TextView>(R.id.textView12)
-                        falsch.visibility = View.GONE
-                        val pass = dialog.findViewById<EditText>(R.id.editText5)
-                        pass.addTextChangedListener(object : TextWatcher {
-                            override fun beforeTextChanged(
-                                s: CharSequence,
-                                start: Int,
-                                count: Int,
-                                after: Int
-                            ) {
-                            }
-
-                            override fun onTextChanged(
-                                s: CharSequence,
-                                start: Int,
-                                before: Int,
-                                count: Int
-                            ) {
-                                falsch.visibility = View.GONE
-                                if (passwort == pass.text.toString()) {
-                                    val appWidgetManager =
-                                        AppWidgetManager.getInstance(this@WidgeteinzelnesMemoConfigureActivity)
-                                    WidgeteinzelnesMemo.updateAppWidget(
-                                        this@WidgeteinzelnesMemoConfigureActivity,
-                                        appWidgetManager,
-                                        mAppWidgetId
-                                    )
-                                    val resultValue = Intent()
-                                    resultValue.putExtra(
-                                        AppWidgetManager.EXTRA_APPWIDGET_ID,
-                                        mAppWidgetId
-                                    )
-                                    setResult(RESULT_OK, resultValue)
-                                    finish()
-                                    dialog.dismiss()
-                                }
-                            }
-
-                            override fun afterTextChanged(s: Editable) {}
-                        })
-                        pass.setOnEditorActionListener { _: TextView?, actionId: Int, _: KeyEvent? ->
-                            if (actionId == EditorInfo.IME_ACTION_DONE) {
-                                if (passwort == pass.text.toString()) {
-                                    val appWidgetManager =
-                                        AppWidgetManager.getInstance(this@WidgeteinzelnesMemoConfigureActivity)
-                                    WidgeteinzelnesMemo.updateAppWidget(
-                                        this@WidgeteinzelnesMemoConfigureActivity,
-                                        appWidgetManager,
-                                        mAppWidgetId
-                                    )
-                                    val resultValue = Intent()
-                                    resultValue.putExtra(
-                                        AppWidgetManager.EXTRA_APPWIDGET_ID,
-                                        mAppWidgetId
-                                    )
-                                    setResult(RESULT_OK, resultValue)
-                                    finish()
-                                    dialog.dismiss()
-                                } else {
-                                    falsch.visibility = View.VISIBLE
-                                    falsch.text =
-                                        this@WidgeteinzelnesMemoConfigureActivity.getString(R.string.wrongpassword)
-                                }
-                                return@setOnEditorActionListener true
-                            }
-                            false
-                        }
-                        dialog.show()
-                    }
-                }
-
-                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                    super.onAuthenticationSucceeded(result)
-                    val appWidgetManager =
-                        AppWidgetManager.getInstance(this@WidgeteinzelnesMemoConfigureActivity)
-                    WidgeteinzelnesMemo.updateAppWidget(
-                        this@WidgeteinzelnesMemoConfigureActivity,
-                        appWidgetManager,
-                        mAppWidgetId
-                    )
-                    val resultValue = Intent()
-                    resultValue.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, mAppWidgetId)
-                    setResult(RESULT_OK, resultValue)
-                    finish()
-                }
-
-                override fun onAuthenticationFailed() {
-                    super.onAuthenticationFailed()
-                    runOnUiThread {
-                        val dialog =
-                            Dialog(this@WidgeteinzelnesMemoConfigureActivity, R.style.AppDialog)
-                        dialog.setContentView(R.layout.insertpasswort)
-                        val falsch = dialog.findViewById<TextView>(R.id.textView12)
-                        falsch.visibility = View.GONE
-                        val pass = dialog.findViewById<EditText>(R.id.editText5)
-                        pass.addTextChangedListener(object : TextWatcher {
-                            override fun beforeTextChanged(
-                                s: CharSequence,
-                                start: Int,
-                                count: Int,
-                                after: Int
-                            ) {
-                            }
-
-                            override fun onTextChanged(
-                                s: CharSequence,
-                                start: Int,
-                                before: Int,
-                                count: Int
-                            ) {
-                                falsch.visibility = View.GONE
-                                if (passwort == pass.text.toString()) {
-                                    val appWidgetManager =
-                                        AppWidgetManager.getInstance(this@WidgeteinzelnesMemoConfigureActivity)
-                                    WidgeteinzelnesMemo.updateAppWidget(
-                                        this@WidgeteinzelnesMemoConfigureActivity,
-                                        appWidgetManager,
-                                        mAppWidgetId
-                                    )
-                                    val resultValue = Intent()
-                                    resultValue.putExtra(
-                                        AppWidgetManager.EXTRA_APPWIDGET_ID,
-                                        mAppWidgetId
-                                    )
-                                    setResult(RESULT_OK, resultValue)
-                                    finish()
-                                    dialog.dismiss()
-                                }
-                            }
-
-                            override fun afterTextChanged(s: Editable) {}
-                        })
-                        pass.setOnEditorActionListener { _: TextView?, actionId: Int, _: KeyEvent? ->
-                            if (actionId == EditorInfo.IME_ACTION_DONE) {
-                                if (passwort == pass.text.toString()) {
-                                    val appWidgetManager =
-                                        AppWidgetManager.getInstance(this@WidgeteinzelnesMemoConfigureActivity)
-                                    WidgeteinzelnesMemo.updateAppWidget(
-                                        this@WidgeteinzelnesMemoConfigureActivity,
-                                        appWidgetManager,
-                                        mAppWidgetId
-                                    )
-                                    val resultValue = Intent()
-                                    resultValue.putExtra(
-                                        AppWidgetManager.EXTRA_APPWIDGET_ID,
-                                        mAppWidgetId
-                                    )
-                                    setResult(RESULT_OK, resultValue)
-                                    finish()
-                                    dialog.dismiss()
-                                } else {
-                                    falsch.visibility = View.VISIBLE
-                                    falsch.text =
-                                        this@WidgeteinzelnesMemoConfigureActivity.getString(R.string.wrongpassword)
-                                }
-                                return@setOnEditorActionListener true
-                            }
-                            false
-                        }
-                        dialog.show()
-                    }
-                }
-            })
-    }
-
-    private fun authenticate() {
-        myBiometricPrompt!!.authenticate(promptInfo!!)
-    }
-
-    companion object {
-        var mAppWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+    private fun finalizeSelection(memoId: Long) {
+        val app = application as MemoApplication
+        app.preferencesRepository.setSingleWidgetMemoId(appWidgetId, memoId)
+        lifecycleScope.launch {
+            WidgetUpdater.updateSingleWidgetNow(applicationContext, appWidgetId)
+            val resultValue = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+            setResult(RESULT_OK, resultValue)
+            finish()
+        }
     }
 }

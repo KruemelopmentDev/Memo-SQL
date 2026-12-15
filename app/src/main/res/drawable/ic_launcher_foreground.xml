@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.78"
+        android:scaleY="0.78">
+
+        <!-- Soft drop shadow under sticky note -->
+        <path
+            android:fillColor="#2A002203"
+            android:pathData="M37.5,28.5 L73.5,28.5 Q81.5,28.5 81.5,36.5 L81.5,70.5 L67.5,84.5 L37.5,84.5 Q29.5,84.5 29.5,76.5 L29.5,36.5 Q29.5,28.5 37.5,28.5 Z" />
+
+        <!-- White sticky note body with folded bottom-right corner -->
+        <path
+            android:fillColor="#F7FCF6"
+            android:pathData="M36,26 L72,26 Q80,26 80,34 L80,68 L66,82 L36,82 Q28,82 28,74 L28,34 Q28,26 36,26 Z" />
+
+        <!-- Subtle fold crease shadow -->
+        <path
+            android:fillColor="#18004D0E"
+            android:pathData="M64.5,82 L64.5,71.5 Q64.5,66.5 69.5,66.5 L80,66.5 L80,68 L66,82 Z" />
+
+        <!-- Folded corner flap -->
+        <path
+            android:fillColor="#BCE3B8"
+            android:pathData="M66,82 L66,72 Q66,68 70,68 L80,68 Z" />
+
+        <!-- Modern geometric 'M' monogram -->
+        <path
+            android:fillColor="@android:color/transparent"
+            android:pathData="M39,65 L39,42 L54,56.5 L69,42 L69,65"
+            android:strokeColor="#006E14"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="5.8" />
+    </group>
+</vector>

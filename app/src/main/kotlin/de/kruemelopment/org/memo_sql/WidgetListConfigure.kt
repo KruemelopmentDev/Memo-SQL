@@ -1,139 +1,209 @@
 package de.kruemelopment.org.memo_sql
 
-import android.app.Activity
 import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
-import android.widget.RelativeLayout
-import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.preference.PreferenceManager
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import es.dmoral.toasty.Toasty
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import de.kruemelopment.org.memo_sql.ui.components.SelectableFilterChip
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+import de.kruemelopment.org.memo_sql.data.model.Memo
+import de.kruemelopment.org.memo_sql.ui.theme.MemoSqlTheme
+import de.kruemelopment.org.memo_sql.widget.WidgetUpdater
+import kotlinx.coroutines.launch
 
-/**
- * The configuration screen for the [WidgeteinzelnesMemo][MemoListe] AppWidget.
- */
-class WidgetListConfigure : Activity() {
-    private var markierte = false
-    private var passwortsecured = false
-    public override fun onCreate(icicle: Bundle?) {
-        super.onCreate(icicle)
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            val lol = PreferenceManager.getDefaultSharedPreferences(this)
-            val nacht = lol.getBoolean("nightmode", false)
-            if (nacht) AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES) else AppCompatDelegate.setDefaultNightMode(
-                AppCompatDelegate.MODE_NIGHT_NO
-            )
-        }
-        val intent = intent
-        val extras = intent.extras
-        if (extras != null) {
-            mAppWidgetId = extras.getInt(
-                AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID
-            )
-        }
-        if (mAppWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+class WidgetListConfigure : ComponentActivity() {
+    private var appWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
+
+    @OptIn(ExperimentalLayoutApi::class)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setResult(RESULT_CANCELED)
+
+        appWidgetId = intent?.extras?.getInt(
+            AppWidgetManager.EXTRA_APPWIDGET_ID,
+            AppWidgetManager.INVALID_APPWIDGET_ID
+        ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
+
+        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
             finish()
             return
         }
-        setResult(RESULT_CANCELED)
-        setContentView(R.layout.filterlist)
-        val filterListes = ArrayList<FilterListe>()
-        val myDB = DataBaseHelper(this)
-        val rese = myDB.allDatesASC
-        if (rese.count > 0) {
-            while (rese.moveToNext()) {
-                if (rese.getString(6) != null) passwortsecured = true
-                if (rese.getString(5) == "true") markierte = true
-                filterListes.add(
-                    FilterListe(
-                        rese.getString(4).split(",".toRegex()).dropLastWhile { it.isEmpty() }
-                            .toTypedArray()[0], false))
-                filterListes.add(FilterListe(rese.getString(2), false))
-            }
-        } else {
-            Toasty.info(this, getString(R.string.nomemossafed), Toast.LENGTH_SHORT).show()
-            finish()
-        }
-        val noRepeat: MutableList<FilterListe> = ArrayList()
-        for (event in filterListes) {
-            var isFound = false
-            for (e in noRepeat) {
-                if (e.name == event.name) {
-                    isFound = true
-                    break
+
+        val app = application as MemoApplication
+
+        setContent {
+            val settings by app.preferencesRepository.settings.collectAsState()
+            var memos by remember { mutableStateOf<List<Memo>>(emptyList()) }
+            var selectedCategories by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
+            var selectedDates by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
+            var selectFavorites by rememberSaveable { mutableStateOf(false) }
+            var selectProtected by rememberSaveable { mutableStateOf(false) }
+
+            LaunchedEffect(Unit) {
+                val loaded = app.memoRepository.getAllMemosDirect()
+                if (loaded.isEmpty()) {
+                    Toast.makeText(
+                        this@WidgetListConfigure,
+                        getString(R.string.nomemossafed),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    finish()
+                } else {
+                    memos = loaded
                 }
             }
-            if (!isFound) noRepeat.add(event)
-        }
-        if (markierte) noRepeat.add(FilterListe("Markierte", false))
-        if (passwortsecured) noRepeat.add(FilterListe("Passwortgeschützte", false))
-        val listViewe = findViewById<RecyclerView>(R.id.dynamic)
-        val btn = findViewById<TextView>(R.id.textView42)
-        val adapt = FilterBaseAdapter(this, noRepeat, markierte, passwortsecured)
-        listViewe!!.setHasFixedSize(false)
-        val linearLayoutManager = LinearLayoutManager(this)
-        linearLayoutManager.recycleChildrenOnDetach = true
-        listViewe.layoutManager = linearLayoutManager
-        listViewe.adapter = adapt
-        listViewe.viewTreeObserver.addOnGlobalLayoutListener {
-            val frameheight = listViewe.height
-            val dp = frameheight / resources.displayMetrics.density
-            val setdp = 400 * resources.displayMetrics.density
-            if (dp > 400) {
-                val params = listViewe.layoutParams as RelativeLayout.LayoutParams
-                params.height = setdp.toInt()
-                listViewe.layoutParams = params
-            }
-        }
-        btn.setOnClickListener {
-            var selected = false
-            val ausgewahlt = StringBuilder()
-            for (i in noRepeat.indices) {
-                val a = noRepeat[i]
-                if (a.isSelected) {
-                    selected = true
-                    if (noRepeat.size - i == 1) {
-                        if (passwortsecured) {
-                            ausgewahlt.append("passwordprotected/643%").append("§%21/")
-                        } else if (markierte) {
-                            ausgewahlt.append("markedmemo/643%").append("§%21/")
-                        } else ausgewahlt.append(a.name).append("§%21/")
-                    } else if (noRepeat.size - i == 2) {
-                        if (passwortsecured && markierte) {
-                            ausgewahlt.append("markedmemo/643%").append("§%21/")
-                        } else ausgewahlt.append(a.name).append("§%21/")
-                    } else {
-                        ausgewahlt.append(a.name).append("§%21/")
+
+            val categories = remember(memos) { memos.map { it.category }.filter { it.isNotBlank() }.distinct().sorted() }
+            val dates = remember(memos) { memos.map { it.dateOnly }.filter { it.isNotBlank() }.distinct() }
+            val hasFavorites = remember(memos) { memos.any { it.isFavorite } }
+            val hasProtected = remember(memos) { memos.any { it.isPasswordProtected } }
+
+            MemoSqlTheme(
+                themeMode = settings.themeMode,
+                dynamicColor = settings.dynamicColor
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 6.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .padding(20.dp)
+                            .heightIn(max = 500.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.selectwhatshown),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+
+                        if (hasFavorites || hasProtected) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (hasFavorites) {
+                                    SelectableFilterChip(
+                                        selected = selectFavorites,
+                                        label = stringResource(R.string.filter_favorites),
+                                        onClick = { selectFavorites = !selectFavorites }
+                                    )
+                                }
+                                if (hasProtected) {
+                                    SelectableFilterChip(
+                                        selected = selectProtected,
+                                        label = stringResource(R.string.filter_protected),
+                                        onClick = { selectProtected = !selectProtected }
+                                    )
+                                }
+                            }
+                        }
+
+                        if (categories.isNotEmpty()) {
+                            Text(
+                                text = stringResource(R.string.categorie),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                categories.forEach { cat ->
+                                    val selected = cat in selectedCategories
+                                    SelectableFilterChip(
+                                        selected = selected,
+                                        label = cat,
+                                        onClick = {
+                                            selectedCategories = if (selected) selectedCategories - cat else selectedCategories + cat
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        if (dates.isNotEmpty()) {
+                            Text(
+                                text = stringResource(R.string.date),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                dates.forEach { date ->
+                                    val selected = date in selectedDates
+                                    SelectableFilterChip(
+                                        selected = selected,
+                                        label = date,
+                                        onClick = {
+                                            selectedDates = if (selected) selectedDates - date else selectedDates + date
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)
+                        ) {
+                            OutlinedButton(onClick = { finish() }) {
+                                Text(stringResource(R.string.cancel))
+                            }
+                            Button(onClick = {
+                                val tokens = buildList {
+                                    addAll(selectedCategories)
+                                    addAll(selectedDates)
+                                    if (selectFavorites) add("markedmemo/643%")
+                                    if (selectProtected) add("passwordprotected/643%")
+                                }
+                                val raw = if (tokens.isEmpty()) {
+                                    "ALL§%21/"
+                                } else {
+                                    tokens.joinToString("§%21/") + "§%21/"
+                                }
+                                app.preferencesRepository.setListWidgetFilterRaw(appWidgetId, raw)
+                                lifecycleScope.launch {
+                                    WidgetUpdater.updateListWidgetNow(applicationContext, appWidgetId)
+                                    val resultValue = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                                    setResult(RESULT_OK, resultValue)
+                                    finish()
+                                }
+                            }) {
+                                Text(stringResource(R.string.select))
+                            }
+                        }
                     }
                 }
             }
-            if (!selected) ausgewahlt.append("ALL§%21/") else ausgewahlt.substring(
-                0,
-                ausgewahlt.length - 5
-            )
-            val sp3 = getSharedPreferences("WidgetListe", 0)
-            val ede = sp3.edit()
-            ede.putString("single$mAppWidgetId", ausgewahlt.toString())
-            ede.apply()
-            val appWidgetManager = AppWidgetManager.getInstance(applicationContext)
-            val ids =
-                appWidgetManager.getAppWidgetIds(ComponentName(application, MemoListe::class.java))
-            val myWidget = MemoListe()
-            myWidget.onUpdate(applicationContext, appWidgetManager, ids)
-            val resultValue = Intent()
-            resultValue.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, mAppWidgetId)
-            setResult(RESULT_OK, resultValue)
-            finish()
         }
-    }
-
-    companion object {
-        var mAppWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     }
 }

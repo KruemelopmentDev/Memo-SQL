@@ -2,7 +2,7 @@
     <shortcut
         android:shortcutId="nonname"
         android:enabled="true"
-        android:icon="@drawable/logorund"
+        android:icon="@mipmap/ic_launcher_round"
         android:shortcutShortLabel="@string/s1"
         android:shortcutLongLabel="@string/l1"
         android:shortcutDisabledMessage="@string/d">
