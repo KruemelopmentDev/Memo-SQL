@@ -39,10 +39,9 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,10 +65,7 @@ fun PasswordUnlockDialog(
     onSuccess: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        confirmValueChange = { it != SheetValue.PartiallyExpanded }
-    )
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val passwordState = rememberTextFieldState()
     var showError by rememberSaveable { mutableStateOf(false) }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
@@ -162,10 +158,7 @@ fun MemoEditorSheet(
     onDismiss: () -> Unit,
     initialContent: String? = null
 ) {
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        confirmValueChange = { it != SheetValue.PartiallyExpanded }
-    )
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
@@ -341,10 +334,7 @@ fun FilterBottomSheet(
     onReset: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        confirmValueChange = { it != SheetValue.PartiallyExpanded }
-    )
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val categories = memos.map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
     val dates = memos.map { it.dateOnly }.filter { it.isNotBlank() }.distinct()
     val hasFavorites = showFavoritesOption && memos.any { it.isFavorite }
@@ -499,10 +489,7 @@ fun ShareMemoDialog(
     onShareAsFile: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        confirmValueChange = { it != SheetValue.PartiallyExpanded }
-    )
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
@@ -561,10 +548,7 @@ fun ConfirmActionDialog(
     dismissText: String = stringResource(R.string.no),
     isDestructive: Boolean = true
 ) {
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        confirmValueChange = { it != SheetValue.PartiallyExpanded }
-    )
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
@@ -621,10 +605,7 @@ fun ReceivedMemoDialog(
     onSave: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        confirmValueChange = { it != SheetValue.PartiallyExpanded }
-    )
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
