@@ -1,0 +1,28 @@
+# Build outputs
+/build/
+/app/build/
+/app/release/
+*.apk
+*.aab
+
+# Gradle & Kotlin caches
+.gradle/
+.kotlin/
+
+# IDE files
+.idea/
+*.iml
+local_history.patch
+
+# Local configuration & signing secrets
+/local.properties
+/keystore.properties
+/keytool
+*.jks
+*.keystore
+*.pepk
+google-services.json
+game-ids.xml
+
+# Local media/promo project
+/promo-trailer/
