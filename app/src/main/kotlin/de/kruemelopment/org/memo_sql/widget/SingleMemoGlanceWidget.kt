@@ -3,7 +3,6 @@ package de.kruemelopment.org.memo_sql.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,6 +38,7 @@ import de.kruemelopment.org.memo_sql.WidgetMemoBearbeiten
 import de.kruemelopment.org.memo_sql.WidgeteinzelnesMemoConfigureActivity
 import de.kruemelopment.org.memo_sql.data.model.Memo
 import de.kruemelopment.org.memo_sql.domain.PasswordMasker
+import androidx.core.net.toUri
 
 class SingleMemoGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -76,13 +76,13 @@ private fun SingleMemoWidgetContent(
 ) {
     val configIntent = Intent(context, WidgeteinzelnesMemoConfigureActivity::class.java).apply {
         putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-        data = Uri.parse("memo://single-config/$appWidgetId")
+        data = "memo://single-config/$appWidgetId".toUri()
         flags = Intent.FLAG_ACTIVITY_NEW_TASK
     }
     val openAppIntent = Intent(context, MainActivity::class.java).apply {
         if (memo != null) {
             putExtra("Hallo", memo.id.toString())
-            data = Uri.parse("memo://open/${memo.id}")
+            data = "memo://open/${memo.id}".toUri()
         }
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
     }
@@ -122,7 +122,7 @@ private fun SingleMemoWidgetContent(
         } else {
             val editIntent = Intent(context, WidgetMemoBearbeiten::class.java).apply {
                 putExtra("id", memo.id.toString())
-                data = Uri.parse("memo://edit/${memo.id}")
+                data = "memo://edit/${memo.id}".toUri()
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }
             val displayContent = if (memo.isPasswordProtected) {

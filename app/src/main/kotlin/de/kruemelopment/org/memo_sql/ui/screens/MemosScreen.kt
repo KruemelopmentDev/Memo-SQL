@@ -198,7 +198,7 @@ fun MemosScreen(
             }
             EmptyStateView(message = emptyMessage)
         } else {
-            val (pinnedMemos, otherMemos) = remember(displayedMemos) {
+            val [pinnedMemos, otherMemos] = remember(displayedMemos) {
                 displayedMemos.partition { it.isFavorite }
             }
             val showSections = pinnedMemos.isNotEmpty()

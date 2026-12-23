@@ -3,7 +3,6 @@ package de.kruemelopment.org.memo_sql.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,6 +41,7 @@ import de.kruemelopment.org.memo_sql.data.model.Memo
 import de.kruemelopment.org.memo_sql.domain.MemoFilter
 import de.kruemelopment.org.memo_sql.domain.MemoSorter
 import de.kruemelopment.org.memo_sql.domain.PasswordMasker
+import androidx.core.net.toUri
 
 class MemoListGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -83,7 +83,7 @@ private fun MemoListWidgetContent(
     }
     val configIntent = Intent(context, WidgetListConfigure::class.java).apply {
         putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-        data = Uri.parse("memo://list-config/$appWidgetId")
+        data = "memo://list-config/$appWidgetId".toUri()
         flags = Intent.FLAG_ACTIVITY_NEW_TASK
     }
 
@@ -144,7 +144,7 @@ private fun MemoListWidgetContent(
                 items(memos, itemId = { it.id }) { memo ->
                     val itemIntent = Intent(context, MainActivity::class.java).apply {
                         putExtra("Hallo", memo.id.toString())
-                        data = Uri.parse("memo://open/${memo.id}")
+                        data = "memo://open/${memo.id}".toUri()
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                     }
                     val displayContent = if (memo.isPasswordProtected) {

@@ -47,20 +47,6 @@ class MemoDatabaseHelper(context: Context) :
         return result
     }
 
-    fun getMemoById(id: Long): Memo? {
-        readableDatabase.query(
-            TABLE_NAME,
-            COLUMNS,
-            "ID = ?",
-            arrayOf(id.toString()),
-            null,
-            null,
-            null
-        ).use { cursor ->
-            return if (cursor.moveToFirst()) cursor.toMemo() else null
-        }
-    }
-
     fun insertMemo(
         category: String,
         title: String,

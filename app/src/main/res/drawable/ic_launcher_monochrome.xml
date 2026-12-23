@@ -8,34 +8,18 @@
     <group
         android:pivotX="54"
         android:pivotY="54"
-        android:scaleX="0.78"
-        android:scaleY="0.78">
+        android:scaleX="0.82"
+        android:scaleY="0.82">
 
-        <!-- Monochrome outline of sticky note with folded corner (tinted by Material You) -->
+        <!-- Filled sticky note silhouette with negative-space 'M' monogram and fold crease -->
         <path
-            android:fillColor="@android:color/transparent"
-            android:pathData="M36,26 L72,26 Q80,26 80,34 L80,68 L66,82 L36,82 Q28,82 28,74 L28,34 Q28,26 36,26 Z"
-            android:strokeColor="#000000"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round"
-            android:strokeWidth="4.2" />
+            android:fillColor="#000000"
+            android:fillType="evenOdd"
+            android:pathData="M36,26 L72,26 Q80,26 80,34 L80,66 L67,66 Q64,66 64,69 L64,82 L36,82 Q28,82 28,74 L28,34 Q28,26 36,26 Z M40.3,38.5 L41,38.5 Q42.3,38.5 43.3,39.5 L54,50.2 L64.7,39.5 Q65.7,38.5 67,38.5 L67.7,38.5 Q70.5,38.5 70.5,41.3 L70.5,59.2 Q70.5,62 67.7,62 Q64.9,62 64.9,59.2 L64.9,48 L55.8,57.1 Q54,58.9 52.2,57.1 L43.1,48 L43.1,59.2 Q43.1,62 40.3,62 Q37.5,62 37.5,59.2 L37.5,41.3 Q37.5,38.5 40.3,38.5 Z" />
 
-        <!-- Folded corner crease -->
+        <!-- Folded bottom-right corner flap -->
         <path
-            android:fillColor="@android:color/transparent"
-            android:pathData="M66,82 L66,72 Q66,68 70,68 L80,68"
-            android:strokeColor="#000000"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round"
-            android:strokeWidth="4.0" />
-
-        <!-- Modern 'M' monogram -->
-        <path
-            android:fillColor="@android:color/transparent"
-            android:pathData="M40,65 L40,42 L54,55.5 L68,42 L68,65"
-            android:strokeColor="#000000"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round"
-            android:strokeWidth="5.4" />
+            android:fillColor="#000000"
+            android:pathData="M67.5,82 L67.5,71.8 Q67.5,69.5 69.8,69.5 L80,69.5 Z" />
     </group>
 </vector>
